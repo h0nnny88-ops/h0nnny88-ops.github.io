@@ -70,6 +70,15 @@ class PlannerTest {
     }
 
     @Test
+    @Config(sdk = [35])
+    fun android15AlwaysReleasesOwnDndRule() {
+        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+        planner.startTimer("공부", now, now + 60_000, dnd = true)
+        planner.cancelTimer()
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, nm.currentInterruptionFilter)
+    }
+
+    @Test
     fun withoutDndAccessTimerStillWorks() {
         shadowOf(nm).setNotificationPolicyAccessGranted(false)
         planner.startTimer("공부", now, now + 60_000, dnd = true)
