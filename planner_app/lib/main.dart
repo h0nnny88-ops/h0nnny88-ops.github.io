@@ -11,6 +11,7 @@ import 'ui/goals_page.dart';
 import 'ui/review_page.dart';
 import 'ui/settings_page.dart';
 import 'ui/task_form.dart';
+import 'ui/theme.dart';
 import 'ui/timer_page.dart';
 import 'ui/timetable_page.dart';
 import 'ui/today_page.dart';
@@ -28,22 +29,21 @@ class PlannerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => StoreScope(
-        store: store,
-        child: MaterialApp(
-          title: '플래너',
-          theme: ThemeData(colorSchemeSeed: const Color(0xFF3F6FB5)),
-          darkTheme: ThemeData(
-              colorSchemeSeed: const Color(0xFF3F6FB5), brightness: Brightness.dark),
-          locale: const Locale('ko'),
-          supportedLocales: const [Locale('ko')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          home: const HomePage(),
-        ),
-      );
+    store: store,
+    child: MaterialApp(
+      title: '플래너',
+      theme: plannerTheme(Brightness.light),
+      darkTheme: plannerTheme(Brightness.dark),
+      locale: const Locale('ko'),
+      supportedLocales: const [Locale('ko')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const HomePage(),
+    ),
+  );
 }
 
 class HomePage extends StatefulWidget {
@@ -95,9 +95,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         builder: (c) => AlertDialog(
           title: const Text('목표 시간 달성!'),
           content: Text('"${done.task.title}"을(를) 완료 처리했습니다.'),
-          actions: [
-            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('확인')),
-          ],
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('확인'))],
         ),
       );
       _dialogOpen = false;
@@ -120,17 +118,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ],
       ),
-      body: Column(children: [
-        Expanded(
-          child: switch (_tab) {
-            0 => const TodayPage(),
-            1 => const TimetablePage(),
-            2 => const GoalsPage(),
-            _ => const ReviewPage(),
-          },
-        ),
-        const RunningBar(),
-      ]),
+      body: Column(
+        children: [
+          Expanded(
+            child: switch (_tab) {
+              0 => const TodayPage(),
+              1 => const TimetablePage(),
+              2 => const GoalsPage(),
+              _ => const ReviewPage(),
+            },
+          ),
+          const RunningBar(),
+        ],
+      ),
       floatingActionButton: _tab == 3
           ? null
           : FloatingActionButton(
@@ -146,14 +146,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.today), label: '오늘'),
+          const NavigationDestination(icon: Icon(Icons.check_circle_outline), label: '오늘'),
           const NavigationDestination(icon: Icon(Icons.calendar_view_week), label: '시간표'),
           const NavigationDestination(icon: Icon(Icons.flag_outlined), label: '목표'),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: missing > 0,
               label: Text('$missing'),
-              child: const Icon(Icons.assessment_outlined),
+              child: const Icon(Icons.insights),
             ),
             label: '리뷰',
           ),
@@ -167,5 +167,5 @@ class _RaisedFab extends FloatingActionButtonLocation {
   const _RaisedFab();
   @override
   Offset getOffset(ScaffoldPrelayoutGeometry g) =>
-      FloatingActionButtonLocation.endFloat.getOffset(g) - const Offset(0, 64);
+      FloatingActionButtonLocation.endFloat.getOffset(g) - const Offset(0, 72);
 }

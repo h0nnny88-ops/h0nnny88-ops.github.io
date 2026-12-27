@@ -29,7 +29,7 @@ class Tally {
 
 class AppStore extends ChangeNotifier {
   AppStore({this.device = const Device(), DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   static const _prefsKey = 'planner_data_v1';
   final Device device;
@@ -55,10 +55,10 @@ class AppStore extends ChangeNotifier {
     final raw = prefs.getString(_prefsKey);
     if (raw == null) {
       categories = [
-        Category(id: 'c1', name: '업무', color: 0xFF3F6FB5),
-        Category(id: 'c2', name: '공부', color: 0xFF7A5BB0),
-        Category(id: 'c3', name: '건강', color: 0xFF3B8F5A),
-        Category(id: 'c4', name: '생활', color: 0xFFC27A2C),
+        Category(id: 'c1', name: '업무', color: 0xFF257DE0, icon: 'work'),
+        Category(id: 'c2', name: '공부', color: 0xFFF47230, icon: 'book'),
+        Category(id: 'c3', name: '건강', color: 0xFF00B894, icon: 'fitness'),
+        Category(id: 'c4', name: '생활', color: 0xFFF2A600, icon: 'home'),
       ];
     } else {
       fromJson(jsonDecode(raw));
@@ -69,13 +69,13 @@ class AppStore extends ChangeNotifier {
   }
 
   Map<String, dynamic> toJson() => {
-        'categories': [for (final c in categories) c.toJson()],
-        'tasks': [for (final t in tasks) t.toJson()],
-        'sessions': [for (final s in sessions) s.toJson()],
-        'records': {for (final e in records.entries) e.key: e.value.toJson()},
-        'settings': settings.toJson(),
-        'running': running?.toJson(),
-      };
+    'categories': [for (final c in categories) c.toJson()],
+    'tasks': [for (final t in tasks) t.toJson()],
+    'sessions': [for (final s in sessions) s.toJson()],
+    'records': {for (final e in records.entries) e.key: e.value.toJson()},
+    'settings': settings.toJson(),
+    'running': running?.toJson(),
+  };
 
   void fromJson(Map<String, dynamic> j) {
     categories = [for (final c in j['categories']) Category.fromJson(c)];
@@ -83,7 +83,7 @@ class AppStore extends ChangeNotifier {
     sessions = [for (final s in j['sessions']) Session.fromJson(s)];
     records = {
       for (final e in (j['records'] as Map<String, dynamic>).entries)
-        e.key: Record.fromJson(e.value)
+        e.key: Record.fromJson(e.value),
     };
     settings = Settings.fromJson(j['settings']);
     running = j['running'] == null ? null : RunningTimer.fromJson(j['running']);
@@ -101,8 +101,10 @@ class AppStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 조회
 
-  Category categoryOf(Task t) => categories.firstWhere((c) => c.id == t.categoryId,
-      orElse: () => Category(id: '', name: '미분류', color: 0xFF777777));
+  Category categoryOf(Task t) => categories.firstWhere(
+    (c) => c.id == t.categoryId,
+    orElse: () => Category(id: '', name: '미분류', color: 0xFF777777),
+  );
   Task? taskById(String id) => tasks.where((t) => t.id == id).firstOrNull;
 
   /// day가 속한 주기. 그날 할 일이 아니면 null.
@@ -180,9 +182,10 @@ class AppStore extends ChangeNotifier {
   }
 
   Duration loggedIn(Occurrence o) => Duration(
-      seconds: sessions
-          .where((s) => s.taskId == o.task.id && s.period == o.key)
-          .fold(0, (a, s) => a + s.seconds));
+    seconds: sessions
+        .where((s) => s.taskId == o.task.id && s.period == o.key)
+        .fold(0, (a, s) => a + s.seconds),
+  );
 
   /// 기록된 시간 + 지금 돌고 있는 타이머.
   Duration spentIn(Occurrence o) {
@@ -194,10 +197,13 @@ class AppStore extends ChangeNotifier {
   }
 
   Duration spentBetween(Task t, DateTime from, DateTime to) => Duration(
-      seconds: sessions.where((s) {
-        final d = dayOf(s.start);
-        return s.taskId == t.id && !d.isBefore(from) && !d.isAfter(to);
-      }).fold(0, (a, s) => a + s.seconds));
+    seconds: sessions
+        .where((s) {
+          final d = dayOf(s.start);
+          return s.taskId == t.id && !d.isBefore(from) && !d.isAfter(to);
+        })
+        .fold(0, (a, s) => a + s.seconds),
+  );
 
   /// 달성률은 주기가 끝나는 날이 속한 구간에 집계한다.
   /// (마감 없는 장기 목표는 달성한 날 기준)
@@ -223,7 +229,7 @@ class AppStore extends ChangeNotifier {
     final out = [
       for (final t in tasks)
         for (final o in occurrences(t, addDays(today, -60), today))
-          if (statusOf(o) == Status.failed && recordOf(o).reason.isEmpty) o
+          if (statusOf(o) == Status.failed && recordOf(o).reason.isEmpty) o,
     ];
     return out..sort((a, b) => b.start.compareTo(a.start));
   }
@@ -259,10 +265,11 @@ class AppStore extends ChangeNotifier {
       final run = running;
       if (run != null && run.taskId == t.id && run.period == before.key) {
         running = RunningTimer(
-            taskId: t.id,
-            period: after.key,
-            startedAt: run.startedAt,
-            remainingSeconds: run.remainingSeconds);
+          taskId: t.id,
+          period: after.key,
+          startedAt: run.startedAt,
+          remainingSeconds: run.remainingSeconds,
+        );
       }
     }
     await _commit();
@@ -288,10 +295,15 @@ class AppStore extends ChangeNotifier {
     await _commit();
   }
 
-  Future<void> addCategory(String name, int color) {
-    categories.add(Category(id: newId(), name: name, color: color));
-    return _commit();
+  /// 만든 카테고리의 id를 돌려준다.
+  Future<String> addCategory(String name, int color, String icon) async {
+    final c = Category(id: newId(), name: name, color: color, icon: icon);
+    categories.add(c);
+    await _commit();
+    return c.id;
   }
+
+  Future<void> saveCategories() => _commit();
 
   Future<void> deleteCategory(Category c) {
     categories.remove(c);
@@ -333,8 +345,9 @@ class AppStore extends ChangeNotifier {
     // 지난 주기에 추가하는 시간은 그 주기의 마지막 날로 기록한다.
     final day = o.end != null && o.end!.isBefore(today) ? o.end! : today;
     final start = day == today ? now : DateTime(day.year, day.month, day.day, 12);
-    sessions.add(Session(
-        taskId: o.task.id, period: o.key, start: start, seconds: minutes * 60, manual: true));
+    sessions.add(
+      Session(taskId: o.task.id, period: o.key, start: start, seconds: minutes * 60, manual: true),
+    );
     final target = targetOf(o);
     final r = _mutable(o);
     if (target > Duration.zero && loggedIn(o) >= target && r.doneAt == null) {
@@ -383,8 +396,7 @@ class AppStore extends ChangeNotifier {
     running = null;
     final sec = now.difference(r.startedAt).inSeconds;
     if (sec > 0) {
-      sessions.add(
-          Session(taskId: r.taskId, period: r.period, start: r.startedAt, seconds: sec));
+      sessions.add(Session(taskId: r.taskId, period: r.period, start: r.startedAt, seconds: sec));
     }
     await device.cancelTimer();
     await _commit(reminders: false);
@@ -397,11 +409,9 @@ class AppStore extends ChangeNotifier {
     final end = r?.endsAt;
     if (r == null || end == null || now.isBefore(end)) return;
     running = null;
-    sessions.add(Session(
-        taskId: r.taskId,
-        period: r.period,
-        start: r.startedAt,
-        seconds: r.remainingSeconds!));
+    sessions.add(
+      Session(taskId: r.taskId, period: r.period, start: r.startedAt, seconds: r.remainingSeconds!),
+    );
     final task = taskById(r.taskId);
     if (task != null) {
       final s = parseKey(r.period);
@@ -449,8 +459,9 @@ class AppStore extends ChangeNotifier {
           final o = occurrenceOn(t, d);
           if (o == null || !at(d).isAfter(now) || statusOf(o) != Status.pending) continue;
           if (until == null || at(d).isBefore(until)) {
-            out.add(ReminderSpec(
-                at: at(d), title: t.title, body: body, weekly: true, until: until));
+            out.add(
+              ReminderSpec(at: at(d), title: t.title, body: body, weekly: true, until: until),
+            );
           }
           break;
         }
@@ -471,8 +482,7 @@ class AppStore extends ChangeNotifier {
           d = addDays(d, 7);
           at = DateTime(d.year, d.month, d.day, 0, settings.eveningMinute);
         }
-        out.add(ReminderSpec(
-            at: at, title: '하루 마감', body: '남은 할 일을 확인하고 오늘을 리뷰하세요', weekly: true));
+        out.add(ReminderSpec(at: at, title: '하루 마감', body: '남은 할 일을 확인하고 오늘을 리뷰하세요', weekly: true));
       }
     }
     return out;

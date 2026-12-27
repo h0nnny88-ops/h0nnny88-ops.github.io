@@ -7,6 +7,7 @@ import '../models.dart';
 import '../store.dart';
 import 'common.dart';
 import 'task_detail_page.dart';
+import 'theme.dart';
 
 /// 하루에 배치된 시간표 칸.
 class Slot {
@@ -74,76 +75,102 @@ class _TimetablePageState extends State<TimetablePage> {
     final start = addDays(weekStart(store.today), _week * 7);
     final now = store.now;
 
-    return Column(children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton(
-            tooltip: '이전 주',
-            onPressed: () => setState(() => _week--),
-            icon: const Icon(Icons.chevron_left)),
-        Flexible(
-          child: TextButton(
-              onPressed: () => setState(() => _week = 0),
-              child: Text('${shortDate(start)} ~ ${shortDate(addDays(start, 6))}')),
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: '이전 주',
+              onPressed: () => setState(() => _week--),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Flexible(
+              child: TextButton(
+                onPressed: () => setState(() => _week = 0),
+                child: Text('${shortDate(start)} ~ ${shortDate(addDays(start, 6))}'),
+              ),
+            ),
+            IconButton(
+              tooltip: '다음 주',
+              onPressed: () => setState(() => _week++),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
         ),
-        IconButton(
-            tooltip: '다음 주',
-            onPressed: () => setState(() => _week++),
-            icon: const Icon(Icons.chevron_right)),
-      ]),
-      Row(children: [
-        const SizedBox(width: _gutter),
-        for (var i = 0; i < 7; i++)
-          Expanded(
-            child: Text('${weekdayNames[i]}\n${addDays(start, i).day}',
-                textAlign: TextAlign.center,
-                style: addDays(start, i) == store.today
-                    ? TextStyle(color: scheme.primary, fontWeight: FontWeight.bold)
-                    : null),
-          ),
-      ]),
-      const Divider(height: 8),
-      Expanded(
-        child: SingleChildScrollView(
-          controller: _scroll,
-          padding: const EdgeInsets.only(bottom: 80),
-          child: SizedBox(
-            height: _hour * 24,
-            child: LayoutBuilder(builder: (context, box) {
-              final w = (box.maxWidth - _gutter) / 7;
-              return Stack(children: [
-                for (var h = 0; h < 24; h++) ...[
-                  Positioned(
-                      top: h * _hour,
-                      left: _gutter,
-                      right: 0,
-                      child: Divider(height: 1, color: scheme.outlineVariant)),
-                  Positioned(
-                      top: h * _hour + 2,
-                      left: 4,
-                      child: Text('$h시', style: Theme.of(context).textTheme.labelSmall)),
-                ],
-                for (var i = 0; i < 7; i++)
-                  for (final s in slotsOn(store, addDays(start, i)))
-                    Positioned(
-                      left: _gutter + w * i + w / s.lanes * s.lane,
-                      width: w / s.lanes,
-                      top: s.start / 60 * _hour,
-                      height: (s.end - s.start) / 60 * _hour,
-                      child: _SlotBox(s),
-                    ),
-                if (_week == 0)
-                  Positioned(
-                    left: _gutter + w * (now.weekday - 1),
-                    width: w,
-                    top: (now.hour * 60 + now.minute) / 60 * _hour,
-                    child: IgnorePointer(child: Container(height: 2, color: scheme.error)),
-                  ),
-              ]);
-            }),
+        Row(
+          children: [
+            const SizedBox(width: _gutter),
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: Text(
+                  '${weekdayNames[i]}\n${addDays(start, i).day}',
+                  textAlign: TextAlign.center,
+                  style: addDays(start, i) == store.today
+                      ? TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)
+                      : TextStyle(color: scheme.outline),
+                ),
+              ),
+          ],
+        ),
+        const Divider(height: 8),
+        Expanded(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.only(bottom: 80),
+            child: SizedBox(
+              height: _hour * 24,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final w = (box.maxWidth - _gutter) / 7;
+                  return Stack(
+                    children: [
+                      if (_week == 0)
+                        Positioned(
+                          left: _gutter + w * (now.weekday - 1),
+                          width: w,
+                          top: 0,
+                          bottom: 0,
+                          child: ColoredBox(color: Tone.of(context).card),
+                        ),
+                      for (var h = 0; h < 24; h++) ...[
+                        Positioned(
+                          top: h * _hour,
+                          left: _gutter,
+                          right: 0,
+                          child: Divider(height: 1, color: scheme.outlineVariant),
+                        ),
+                        Positioned(
+                          top: h * _hour + 2,
+                          left: 16,
+                          child: Text('$h', style: Theme.of(context).textTheme.labelSmall),
+                        ),
+                      ],
+                      for (var i = 0; i < 7; i++)
+                        for (final s in slotsOn(store, addDays(start, i)))
+                          Positioned(
+                            left: _gutter + w * i + w / s.lanes * s.lane,
+                            width: w / s.lanes,
+                            top: s.start / 60 * _hour,
+                            height: (s.end - s.start) / 60 * _hour,
+                            child: _SlotBox(s),
+                          ),
+                      if (_week == 0)
+                        Positioned(
+                          left: _gutter + w * (now.weekday - 1),
+                          width: w,
+                          top: (now.hour * 60 + now.minute) / 60 * _hour,
+                          child: IgnorePointer(child: Container(height: 2, color: scheme.error)),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -155,20 +182,39 @@ class _SlotBox extends StatelessWidget {
     final store = watchStore(context);
     final t = slot.o.task;
     final done = store.statusOf(slot.o) == Status.done;
-    final color = Color(store.categoryOf(t).color);
+    final k = Tone.of(context);
+    final color = categoryColor(context, store.categoryOf(t));
+    // 옅은 바탕 + 왼쪽 색 띠. 글자는 항상 잉크색이라 어떤 색이든 읽힌다.
     return Padding(
       padding: const EdgeInsets.all(1),
-      child: Material(
-        color: done ? color.withValues(alpha: .45) : color,
-        borderRadius: BorderRadius.circular(4),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => push(context, TaskDetailPage(task: t)),
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: Text(done ? '✓ ${t.title}' : t.title,
-                overflow: TextOverflow.fade,
-                style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.15)),
+      child: Opacity(
+        opacity: done ? .55 : 1,
+        child: Material(
+          color: Color.alphaBlend(color.withValues(alpha: .2), k.card),
+          borderRadius: BorderRadius.circular(5),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => push(context, TaskDetailPage(task: t)),
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: color, width: 3)),
+              ),
+              padding: const EdgeInsets.fromLTRB(3, 3, 1, 1),
+              // 칸 높이에 온전히 들어가는 줄까지만 보여 준다.
+              child: LayoutBuilder(
+                builder: (context, box) => Text(
+                  done ? '✓ ${t.title}' : t.title,
+                  maxLines: max(1, box.maxHeight ~/ 13.2),
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                    color: k.ink,
+                    fontSize: 11,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

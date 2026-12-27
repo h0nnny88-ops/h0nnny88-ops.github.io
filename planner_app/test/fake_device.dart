@@ -4,11 +4,12 @@ class FakeDevice extends Device {
   final calls = <String>[];
   DateTime? endsAt;
   @override
-  Future<void> startTimer(
-      {required String title,
-      required DateTime startedAt,
-      DateTime? endsAt,
-      required bool dnd}) async {
+  Future<void> startTimer({
+    required String title,
+    required DateTime startedAt,
+    DateTime? endsAt,
+    required bool dnd,
+  }) async {
     calls.add('start');
     this.endsAt = endsAt;
   }

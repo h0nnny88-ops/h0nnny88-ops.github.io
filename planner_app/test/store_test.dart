@@ -35,15 +35,18 @@ void main() {
   }) async {
     final s = start ?? DateTime(2026, 12, 23);
     final t = Task(
-        id: store.newId(),
-        title: 'T',
-        categoryId: 'c1',
-        scope: scope,
-        startDate: s,
-        endDate: end,
-        repeat: repeat,
-        startMinute: at,
-        rules: [Rule(from: s, weekdays: {...days}, targetMinutes: target)]);
+      id: store.newId(),
+      title: 'T',
+      categoryId: 'c1',
+      scope: scope,
+      startDate: s,
+      endDate: end,
+      repeat: repeat,
+      startMinute: at,
+      rules: [
+        Rule(from: s, weekdays: {...days}, targetMinutes: target),
+      ],
+    );
     await store.addTask(t);
     return t;
   }

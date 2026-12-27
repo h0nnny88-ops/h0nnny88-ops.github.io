@@ -11,14 +11,24 @@ enum Scope {
 }
 
 class Category {
-  Category({required this.id, required this.name, required this.color});
+  Category({required this.id, required this.name, required this.color, this.icon = 'star'});
   final String id;
   String name;
   int color;
+  String icon; // ui/category_icon.dart의 키
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
-  factory Category.fromJson(Map<String, dynamic> j) =>
-      Category(id: j['id'], name: j['name'], color: j['color']);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color, 'icon': icon};
+
+  // 1.0.0에는 아이콘이 없었으므로 기본 카테고리에는 맞는 아이콘을 채운다.
+  factory Category.fromJson(Map<String, dynamic> j) => Category(
+    id: j['id'],
+    name: j['name'],
+    color: j['color'],
+    icon:
+        j['icon'] ??
+        const {'c1': 'work', 'c2': 'book', 'c3': 'fitness', 'c4': 'home'}[j['id']] ??
+        'star',
+  );
 }
 
 /// 요일/투자시간 설정. 도중에 바꿔도 과거 기록의 달성률이 변하지 않도록
@@ -34,15 +44,15 @@ class Rule {
   final int targetMinutes;
 
   Map<String, dynamic> toJson() => {
-        'from': dateKey(from),
-        'weekdays': weekdays.toList()..sort(),
-        'target': targetMinutes,
-      };
+    'from': dateKey(from),
+    'weekdays': weekdays.toList()..sort(),
+    'target': targetMinutes,
+  };
   factory Rule.fromJson(Map<String, dynamic> j) => Rule(
-        from: parseKey(j['from']),
-        weekdays: {...(j['weekdays'] as List).cast<int>()},
-        targetMinutes: j['target'],
-      );
+    from: parseKey(j['from']),
+    weekdays: {...(j['weekdays'] as List).cast<int>()},
+    targetMinutes: j['target'],
+  );
 }
 
 class Task {
@@ -87,35 +97,35 @@ class Task {
   Rule get currentRule => rules.last;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'categoryId': categoryId,
-        'scope': scope.name,
-        'startDate': dateKey(startDate),
-        'rules': [for (final r in rules) r.toJson()],
-        'repeat': repeat,
-        'endDate': endDate == null ? null : dateKey(endDate!),
-        'startMinute': startMinute,
-        'slotMinutes': slotMinutes,
-        'remind': remind,
-        'note': note,
-        'archivedOn': archivedOn == null ? null : dateKey(archivedOn!),
-      };
+    'id': id,
+    'title': title,
+    'categoryId': categoryId,
+    'scope': scope.name,
+    'startDate': dateKey(startDate),
+    'rules': [for (final r in rules) r.toJson()],
+    'repeat': repeat,
+    'endDate': endDate == null ? null : dateKey(endDate!),
+    'startMinute': startMinute,
+    'slotMinutes': slotMinutes,
+    'remind': remind,
+    'note': note,
+    'archivedOn': archivedOn == null ? null : dateKey(archivedOn!),
+  };
   factory Task.fromJson(Map<String, dynamic> j) => Task(
-        id: j['id'],
-        title: j['title'],
-        categoryId: j['categoryId'],
-        scope: Scope.values.byName(j['scope']),
-        startDate: parseKey(j['startDate']),
-        rules: [for (final r in j['rules']) Rule.fromJson(r)],
-        repeat: j['repeat'],
-        endDate: j['endDate'] == null ? null : parseKey(j['endDate']),
-        startMinute: j['startMinute'],
-        slotMinutes: j['slotMinutes'],
-        remind: j['remind'],
-        note: j['note'],
-        archivedOn: j['archivedOn'] == null ? null : parseKey(j['archivedOn']),
-      );
+    id: j['id'],
+    title: j['title'],
+    categoryId: j['categoryId'],
+    scope: Scope.values.byName(j['scope']),
+    startDate: parseKey(j['startDate']),
+    rules: [for (final r in j['rules']) Rule.fromJson(r)],
+    repeat: j['repeat'],
+    endDate: j['endDate'] == null ? null : parseKey(j['endDate']),
+    startMinute: j['startMinute'],
+    slotMinutes: j['slotMinutes'],
+    remind: j['remind'],
+    note: j['note'],
+    archivedOn: j['archivedOn'] == null ? null : parseKey(j['archivedOn']),
+  );
 }
 
 /// 실제로 투자한 시간 한 토막.
@@ -134,19 +144,19 @@ class Session {
   final bool manual;
 
   Map<String, dynamic> toJson() => {
-        'taskId': taskId,
-        'period': period,
-        'start': start.millisecondsSinceEpoch,
-        'seconds': seconds,
-        'manual': manual,
-      };
+    'taskId': taskId,
+    'period': period,
+    'start': start.millisecondsSinceEpoch,
+    'seconds': seconds,
+    'manual': manual,
+  };
   factory Session.fromJson(Map<String, dynamic> j) => Session(
-        taskId: j['taskId'],
-        period: j['period'],
-        start: DateTime.fromMillisecondsSinceEpoch(j['start']),
-        seconds: j['seconds'],
-        manual: j['manual'],
-      );
+    taskId: j['taskId'],
+    period: j['period'],
+    start: DateTime.fromMillisecondsSinceEpoch(j['start']),
+    seconds: j['seconds'],
+    manual: j['manual'],
+  );
 }
 
 /// 한 주기에 대한 결과와 리뷰.
@@ -158,19 +168,17 @@ class Record {
   String memo;
 
   Map<String, dynamic> toJson() => {
-        'doneAt': doneAt?.millisecondsSinceEpoch,
-        'gaveUp': gaveUp,
-        'reason': reason,
-        'memo': memo,
-      };
+    'doneAt': doneAt?.millisecondsSinceEpoch,
+    'gaveUp': gaveUp,
+    'reason': reason,
+    'memo': memo,
+  };
   factory Record.fromJson(Map<String, dynamic> j) => Record(
-        doneAt: j['doneAt'] == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(j['doneAt']),
-        gaveUp: j['gaveUp'],
-        reason: j['reason'],
-        memo: j['memo'],
-      );
+    doneAt: j['doneAt'] == null ? null : DateTime.fromMillisecondsSinceEpoch(j['doneAt']),
+    gaveUp: j['gaveUp'],
+    reason: j['reason'],
+    memo: j['memo'],
+  );
 }
 
 class RunningTimer {
@@ -187,22 +195,21 @@ class RunningTimer {
   /// 시작 시점에 목표까지 남아 있던 시간. null이면 목표 없이 계속 측정.
   final int? remainingSeconds;
 
-  DateTime? get endsAt => remainingSeconds == null
-      ? null
-      : startedAt.add(Duration(seconds: remainingSeconds!));
+  DateTime? get endsAt =>
+      remainingSeconds == null ? null : startedAt.add(Duration(seconds: remainingSeconds!));
 
   Map<String, dynamic> toJson() => {
-        'taskId': taskId,
-        'period': period,
-        'startedAt': startedAt.millisecondsSinceEpoch,
-        'remaining': remainingSeconds,
-      };
+    'taskId': taskId,
+    'period': period,
+    'startedAt': startedAt.millisecondsSinceEpoch,
+    'remaining': remainingSeconds,
+  };
   factory RunningTimer.fromJson(Map<String, dynamic> j) => RunningTimer(
-        taskId: j['taskId'],
-        period: j['period'],
-        startedAt: DateTime.fromMillisecondsSinceEpoch(j['startedAt']),
-        remainingSeconds: j['remaining'],
-      );
+    taskId: j['taskId'],
+    period: j['period'],
+    startedAt: DateTime.fromMillisecondsSinceEpoch(j['startedAt']),
+    remainingSeconds: j['remaining'],
+  );
 }
 
 enum Status {
@@ -225,16 +232,15 @@ class Occurrence {
 
   String get key => dateKey(start);
 
-  bool contains(DateTime day) =>
-      !day.isBefore(start) && (end == null || !day.isAfter(end!));
+  bool contains(DateTime day) => !day.isBefore(start) && (end == null || !day.isAfter(end!));
 
   String get label => switch (task.scope) {
-        Scope.daily => shortDate(start),
-        Scope.weekly => '${shortDate(start)} ~ ${shortDate(end!)}',
-        Scope.monthly => '${start.year}년 ${start.month}월',
-        Scope.longTerm =>
-          end == null ? '${shortDate(start)} ~' : '${shortDate(start)} ~ ${shortDate(end!)}',
-      };
+    Scope.daily => shortDate(start),
+    Scope.weekly => '${shortDate(start)} ~ ${shortDate(end!)}',
+    Scope.monthly => '${start.year}년 ${start.month}월',
+    Scope.longTerm =>
+      end == null ? '${shortDate(start)} ~' : '${shortDate(start)} ~ ${shortDate(end!)}',
+  };
 }
 
 class Settings {
@@ -243,8 +249,14 @@ class Settings {
   bool eveningReminder;
   int eveningMinute;
 
-  Map<String, dynamic> toJson() =>
-      {'useDnd': useDnd, 'evening': eveningReminder, 'eveningMinute': eveningMinute};
+  Map<String, dynamic> toJson() => {
+    'useDnd': useDnd,
+    'evening': eveningReminder,
+    'eveningMinute': eveningMinute,
+  };
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
-      useDnd: j['useDnd'], eveningReminder: j['evening'], eveningMinute: j['eveningMinute']);
+    useDnd: j['useDnd'],
+    eveningReminder: j['evening'],
+    eveningMinute: j['eveningMinute'],
+  );
 }

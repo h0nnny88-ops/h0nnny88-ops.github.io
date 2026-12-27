@@ -16,12 +16,12 @@ class ReminderSpec {
   final DateTime? until;
 
   Map<String, dynamic> toMap() => {
-        'at': at.millisecondsSinceEpoch,
-        'title': title,
-        'body': body,
-        'weekly': weekly,
-        'until': until?.millisecondsSinceEpoch ?? 0,
-      };
+    'at': at.millisecondsSinceEpoch,
+    'title': title,
+    'body': body,
+    'weekly': weekly,
+    'until': until?.millisecondsSinceEpoch ?? 0,
+  };
 }
 
 /// 안드로이드 기능(알람, 방해금지, 권한). 구현은 Kotlin 쪽 MainActivity.
@@ -43,13 +43,12 @@ class Device {
     required DateTime startedAt,
     DateTime? endsAt,
     required bool dnd,
-  }) =>
-      _call('startTimer', {
-        'title': title,
-        'startedAt': startedAt.millisecondsSinceEpoch,
-        'endsAt': endsAt?.millisecondsSinceEpoch ?? 0,
-        'dnd': dnd,
-      });
+  }) => _call('startTimer', {
+    'title': title,
+    'startedAt': startedAt.millisecondsSinceEpoch,
+    'endsAt': endsAt?.millisecondsSinceEpoch ?? 0,
+    'dnd': dnd,
+  });
 
   Future<void> cancelTimer() => _call('cancelTimer');
   Future<void> stopRinging() => _call('stopRinging');
@@ -58,7 +57,6 @@ class Device {
 
   Future<bool> hasDndAccess() async => await _call<bool>('hasDndAccess') ?? false;
   Future<void> openDndSettings() => _call('openDndSettings');
-  Future<bool> hasNotificationAccess() async =>
-      await _call<bool>('hasNotificationAccess') ?? false;
+  Future<bool> hasNotificationAccess() async => await _call<bool>('hasNotificationAccess') ?? false;
   Future<void> requestNotificationAccess() => _call('requestNotificationAccess');
 }
